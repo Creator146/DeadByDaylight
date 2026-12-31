@@ -25,9 +25,9 @@ function loop(k,v,rate=1){if(!ac||!buf[k])return;let l=loops[k];if(!l){if(v<.004
 const quiet=()=>{for(const k in loops)loops[k].g.gain.setTargetAtTime(0,ac.currentTime,.2)};
 const SND={vault(p){play('cloth',.7,p);play('wood',.35,p,.8,.2,.12)},slam(p){play('plank',1.3,p,.8,.4);play('wood',1.1,p,.7,.4,.03)},smash(p){play('chop',1,p,.8);play('plank',1,p,.95,.3,.05);play('snap',.8,p,.8,.2,.1);play('wood',.8,p,.6,.3,.16)},
  swing(p){play('whoosh',.8,p,1.25)},hit(p){play('punch',1.3,p,.85,.3)},hook(p){play('chain',1,p,.85,.4);play('metal',.7,p,.7,.4,.05)},
- cry(p,i){play('cry'+i,.8,p,1,.3,.06,1)},yell(p,i){play('yell'+i,.85,p,1,.4,.08,1)},hookyell(p,i){play('yell'+i,1.1,p,1.06,.6,.15,1)},boom(p){play('crunch',1,p,.8,.4);play('spark',.5,p,1,.3,.1)},
+ cry(p,i){play('cry'+i,.5,p,1,.3,.05)},yell(p,i){play('yell'+i,.55,p,1,.45,.06)},hookyell(p,i){play('yell'+i,.6,p,1,.6,.12,1)},boom(p){play('crunch',1,p,.8,.4);play('spark',.5,p,1,.3,.1)},
  gendone(p){play('lever',1.2,p,.9,.4);play('start',.9,p,1,.4,.15)},horn(){play('whistle',.5,null,.8,.5)},gate(p){play('gate',1.2,p,1,.4)},stun(p){play('clang',.8,p,.8,.4);play('punch',.8,p,.8)},dash(p){play('whooshs',.5,p,.9);play('cloth',.6,p,1.2)},
- throw(p){play('chains',.9,p,1);play('whooshs',.6,p,.8)},clank(p){play('metal',.9,p,.9,.4)},charge(p){play('roar',.9,p,.85,.5)},warp(p){play('warp',.45,p,1.5,.6)},locker(p){play('lock',.9,p,.95,.3);play('latch',.6,p,1,.2,.12)}};
+ throw(p){play('chains',.9,p,1);play('whooshs',.6,p,.8)},clank(p){play('metal',.9,p,.9,.4)},charge(p){play('chains',.8,p,.8,.3);play('whoosh',.6,p,.8,.3)},warp(p){play('warp',.45,p,1.5,.6)},locker(p){play('lock',.9,p,.95,.3);play('latch',.6,p,1,.2,.12)}};
 
 /* ================= HUD ================= */
 let now=0;
@@ -56,7 +56,7 @@ function markers(){const L=[],G=sim.G,kl=me===4&&!watch;if(G.pw)for(const e of s
 
 /* skill check */
 function startCheck(){const z=1.9+R()*2.8;sc={t:0,z};play('cue',.45,null,1.6,.1);const arc=(a,b)=>`M${Math.sin(a)*40} ${-Math.cos(a)*40}A40 40 0 0 1 ${Math.sin(b)*40} ${-Math.cos(b)*40}`;$('z1').setAttribute('d',arc(z,z+.75));$('z2').setAttribute('d',arc(z,z+.22))}
-function endCheck(r){sc=null;scT=4+R()*5;if(r)play(r>1?'ding':'wrench',r>1?.4:.6,null,1,.1);if(mode==='solo')sim.check(me,r);else net({t:'ck',r})}
+function endCheck(r){sc=null;scT=4+R()*5;if(r)play('wrench',r>1?.7:.45,null,1,.1);if(mode==='solo')sim.check(me,r);else net({t:'ck',r})}
 function hitCheck(){const a=sc.t/1.25*2*PI;endCheck(a<sc.z-.07||a>sc.z+.75?0:a<sc.z+.22?2:1)}
 
 /* ================= CONTROLS ================= */
@@ -82,9 +82,17 @@ function lstart(t){lid=t.identifier;lx=t.clientX;ly=t.clientY}
 function grabT(t){if(jid===null&&t.clientX<innerWidth*.5)jstart(t);else if(lid===null)lstart(t)}
 const sync=e=>{const on=[...e.touches].map(t=>t.identifier);if(jid!==null&&!on.includes(jid))jend();if(lid!==null&&!on.includes(lid))lid=null};
 for(const n of['touchstart','touchend','touchcancel'])addEventListener(n,sync,{capture:true,passive:true});
-cv.addEventListener('touchstart',e=>{e.preventDefault();audio();if(!touch){touch=true;device()}if(canTouch())for(const t of e.changedTouches)grabT(t)},{passive:false});
-cv.addEventListener('touchmove',e=>{e.preventDefault();sync(e);if(!canTouch())return;for(const t of e.changedTouches){if(t.identifier===jid)jmove(t);else if(t.identifier===lid){look(t.clientX-lx,t.clientY-ly,.0062);lx=t.clientX;ly=t.clientY}else grabT(t)}},{passive:false});
+cv.addEventListener('touchstart',e=>{if(!(e.touches.length>1&&document.documentElement.classList.contains('zoomed')))e.preventDefault();audio();if(!touch){touch=true;device()}if(canTouch())for(const t of e.changedTouches)grabT(t)},{passive:false});
+cv.addEventListener('touchmove',e=>{if(!(e.touches.length>1&&document.documentElement.classList.contains('zoomed')))e.preventDefault();sync(e);if(!canTouch())return;for(const t of e.changedTouches){if(t.identifier===jid)jmove(t);else if(t.identifier===lid){look(t.clientX-lx,t.clientY-ly,.0062);lx=t.clientX;ly=t.clientY}else grabT(t)}},{passive:false});
 cv.addEventListener('touchend',e=>{e.preventDefault();audio()},{passive:false});
+/* No page zoom. iPhones ignore the page's no-zoom setting, so the second tap of a double tap is swallowed here and passed on as a normal press. */
+{const vv=window.visualViewport,zoomed=()=>vv&&vv.scale>1.02,vm=document.querySelector('meta[name=viewport]'),base=vm.content;let lt=0;
+document.addEventListener('touchend',e=>{const T=performance.now(),q=T-lt<400;lt=T;const b=e.target.closest?.('button,a,label');if(!e.cancelable||e.defaultPrevented||/INPUT/.test(e.target.tagName)||!q&&(b||screen!=='game'))return;e.preventDefault();if(b)b.click()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>{if(!zoomed())e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable&&!zoomed())e.preventDefault()},{passive:false});
+/* if it is ever zoomed anyway, snap back to normal size, and allow pinching out until it is */
+const fix=()=>{const z=zoomed();document.documentElement.classList.toggle('zoomed',!!z);if(z){vm.content='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1.001,user-scalable=no';setTimeout(()=>{vm.content=base;scrollTo(0,0)},60)}};if(vv)vv.addEventListener('resize',fix);fix()}
 /* mouse */
 let drag=false;
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;audio();if(screen!=='game')return;if(touch){touch=false;device()}if(!canTouch())return;if(document.pointerLockElement===cv){if(e.button===0)press();return}drag=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}lx=e.clientX;ly=e.clientY;lock()});
@@ -173,7 +181,7 @@ function camera(dt){const e=view(),kl=e===sim.K,back=(lookBack||keys.KeyF)&&me!=
 function ambience(dt){const e=view(),K=sim.K,G=sim.G,kl=me===4&&!watch,d=dist(e,K),kd=KILLERS[G.kk],tr=K.st==='chase'?Math.max(kd.terror,16):kd.terror,f=kl?0:clamp(1-d/tr,0,1),c=K.st==='chase'&&K.tgt===e&&!kl;
  $('vig').style.opacity=kl?(K.busy&&K.busy.t==='stun'?.5:0):clamp(f*.45+(e.hp<2?.16:0)+(c?.12:0),0,.75);
  if(f>0&&(bt-=dt)<0){bt=1.15-f*.6;play('beat',.35+f*.75,null,1+f*.25,0)}
- if(c||kl&&K.st==='chase'){if(!ch){ch=true;own=0;play('drum',.8,null,.8,.5)}if((dr-=dt)<0){dr=.36;const s=own++%8;if(s===0||s===3||s===6)play(s?'drumb':'drum',s?.4:.55,null,s===6?.8:.95,.3)}}else ch=false;
+ if(c||kl&&K.st==='chase'){if(!ch){ch=true;own=0;play('drum',.45,null,.9,.4)}if((dr-=dt)<0){dr=.36;const s=own++%8;if(s===0||s===3||s===6)play(s?'drumb':'drum',s?.2:.3,null,.95,.25)}}else ch=false;
  let g=0;for(const q of sim.W.gens){const on=q.done||q.hot>G.t-.4;if(on){const x=dist(q,e);g=Math.max(g,(q.done?.4:.5)*Math.max(0,1-x/17)**2)}}loop('gen',g);loop('wind',MAPS[G.map]===MAPS.frost?.32:.13);loop('breath',!kl&&e.hp<2&&e.st==='free'?.16:0);
  if((brT-=dt)<0){brT=18+R()*25;if(G.map!=='asylum'&&G.map!=='frost')play(G.map==='farm'?'crow':'owl',.16,null,1,.6)}
  HYW.steps((ent,isK)=>{const s=MAPS[G.map]===MAPS.frost?'snow':G.map==='asylum'?'stone':'grass',q=ent===e&&!(isK&&!fp);if(isK){if(G.kk==='hush'&&!q)return;play('heavy',q?.35:1.1,q?null:ent,.75,.15);play(s,q?.2:.4,q?null:ent,.75,.05)}else play(s,(ent.sneak?.08:.3)*(q?.8:1.5),q?null:ent,1,.05)})}
