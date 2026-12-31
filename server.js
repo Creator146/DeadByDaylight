@@ -14,15 +14,15 @@ const send=(p,o)=>{if(p.ws&&p.ws.readyState===1&&p.ws.bufferedAmount<2e5)p.ws.se
 const code=()=>{let c;do{c='';for(let i=0;i<4;i++)c+=rnd('ABCDEFGHJKLMNPQRSTUVWXYZ')}while(rooms.has(c));return c};
 function newRoom(pub){if(rooms.size>=MAXROOMS)return null;const r={code:code(),pub,ps:[],st:'lobby',cd:0,sim:null,n:0};rooms.set(r.code,r);return r}
 function lobby(r){const o={t:'lobby',code:r.code,pub:r.pub,cd:r.cd?Math.max(0,Math.ceil((r.cd-Date.now())/1000)):0,ps:r.ps.map(p=>({id:p.id,name:p.name,role:p.role,on:!!p.ws}))};r.ps.forEach((p,i)=>send(p,{...o,me:p.id,host:r.ps[0].id}))}
-function join(r,ws,m){const p={id:crypto.randomBytes(4).toString('hex'),tok:crypto.randomBytes(12).toString('hex'),ws,name:clean(m.name),role:'surv',slot:-1,room:r,seq:0,at:0};pref(p,m);r.ps.push(p);ws.p=p;send(p,{t:'hi',tok:p.tok,code:r.code});if(r.pub&&!r.cd)r.cd=Date.now()+25000;lobby(r);return p}
-function pref(p,m){if(m.role==='surv'||m.role==='kill')p.role=m.role}
+function join(r,ws,m){const p={id:crypto.randomBytes(4).toString('hex'),tok:crypto.randomBytes(12).toString('hex'),ws,name:clean(m.name),role:'surv',pk:{s:[],k:[]},slot:-1,room:r,seq:0,at:0};pref(p,m);r.ps.push(p);ws.p=p;send(p,{t:'hi',tok:p.tok,code:r.code});if(r.pub&&!r.cd)r.cd=Date.now()+25000;lobby(r);return p}
+function pref(p,m){if(m.role==='surv'||m.role==='kill')p.role=m.role;if(m.pk&&typeof m.pk==='object')p.pk={s:Y.okPerks(m.pk.s,'s'),k:Y.okPerks(m.pk.k,'k')}}
 function leave(p,hard){const r=p.room;p.ws=null;if(!r||!rooms.has(r.code))return;
  if(r.st==='play'&&p.slot>=0)r.sim.setHuman(p.slot,false);
  if(hard||r.st==='lobby'){r.ps=r.ps.filter(q=>q!==p);p.room=null}
  if(!r.ps.some(q=>q.ws)){if(r.st==='lobby'||hard)rooms.delete(r.code);else r.dead=Date.now()+30000}else if(r.st==='lobby')lobby(r)}
 function start(r){r.cd=0;const ps=r.ps.filter(p=>p.ws),ks=ps.filter(p=>p.role==='kill');let k=ks.length?rnd(ks):ps.length>4?rnd(ps):null; // nobody picked killer: a bot plays it unless all 5 spots are people
  const kk=rnd(Object.keys(Y.KILLERS)),sv=ps.filter(p=>p!==k).slice(0,4),map=rnd(Object.keys(Y.MAPS));
- const o={map,kk,dif:rnd(Object.keys(Y.DIFF)),seed:Math.random()*2**31|0,surv:Y.NAMES.map((n,i)=>sv[i]?{name:sv[i].name,human:1}:{name:n,human:0}),khuman:!!k,kname:k?k.name:undefined};
+ const o={map,kk,dif:rnd(Object.keys(Y.DIFF)),seed:Math.random()*2**31|0,surv:Y.NAMES.map((n,i)=>sv[i]?{name:sv[i].name,human:1,perks:sv[i].pk.s}:{name:n,human:0}),khuman:!!k,kperks:k?k.pk.k:undefined,kname:k?k.name:undefined};
  for(const p of r.ps)p.slot=-1;sv.forEach((p,i)=>p.slot=i);if(k)k.slot=4;
  try{r.sim=Y.makeSim(o)}catch(e){console.error(e);r.sim=null;return}
  r.o=o;r.st='play';r.n=0;r.last=Date.now();r.dead=0;for(const p of r.ps){p.seq=0;p.at=0;send(p,{t:'start',o,me:p.slot})}}
@@ -51,7 +51,7 @@ wss.on('connection',ws=>{ws.ok=true;ws.n=0;ws.nt=Date.now();ws.on('pong',()=>ws.
   if(r.st==='lobby'){const host=r.ps[0]===p;if(m.t==='pref'){pref(p,m);lobby(r)}if(host&&m.t==='go')start(r);return}
   const s=r.sim,i=p.slot;if(!s||i<0)return;const e=i===4?s.K:s.S[i];
   if(m.t==='i'){e.in.a=num(m.a);e.in.m=m.m?1:0;e.in.sn=m.n?1:0;e.in.cy=num(m.c);p.seq=num(m.q);p.at=now}
-  if(m.t==='u')s.use(i);if(i===4){if(m.t==='at'){e.in.cy=num(m.c);s.attack()}if(m.t==='pw'){e.in.cy=num(m.c);s.power()}}else{if(m.t==='da')s.dash(i);if(m.t==='ck')s.check(i,m.r===2?2:m.r===1?1:0)}});
+  if(m.t==='u')s.use(i);if(i===4){if(m.t==='at'){e.in.cy=num(m.c);s.attack()}if(m.t==='pw'){e.in.cy=num(m.c);s.power()}}else{if(m.t==='da')s.dash(i);if(m.t==='it'){e.in.cy=num(m.c);s.useItem(i)}if(m.t==='ck')s.check(i,m.r===2?2:m.r===1?1:0)}});
  ws.on('close',()=>{const p=ws.p;if(p&&p.ws===ws)leave(p,false)})});
 setInterval(()=>{for(const ws of wss.clients){if(!ws.ok){ws.terminate();continue}ws.ok=false;ws.ping()}},15000);
 server.listen(process.env.PORT||3000,()=>console.log('Hollow Yard on',server.address().port));
