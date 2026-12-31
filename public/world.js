@@ -3,7 +3,9 @@
 const {N,I,MAPS,layout,rng}=HYSim,OFF=3,R=Math.random,PI=Math.PI,clamp=HYSim.clamp,pick=a=>a[R()*a.length|0];
 /* ================= THREE SETUP ================= */
 const C=h=>new THREE.Color(h).convertSRGBToLinear();
-const cv=document.getElementById('c'),rn=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+const cv=document.getElementById('c');let rn;
+try{rn=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}
+catch(e){rn={shadowMap:{},render(){},setPixelRatio(){},setSize(){}};document.getElementById('no3d').hidden=false} // menus still work without 3D
 rn.shadowMap.enabled=true;rn.outputEncoding=THREE.sRGBEncoding;rn.toneMapping=THREE.ACESFilmicToneMapping;rn.toneMappingExposure=1.35;
 const scene=new THREE.Scene(),FOG=C(0x3d5c5c);scene.fog=new THREE.Fog(FOG,8,48);const sky=new THREE.Mesh(new THREE.SphereGeometry(90,12,8),new THREE.MeshBasicMaterial({color:FOG,side:THREE.BackSide}));scene.add(sky);
 const cam=new THREE.PerspectiveCamera(65,1,.1,120);
