@@ -104,13 +104,15 @@ function pose(m,p,sp,dt,ex=0){ // p: stance name
  if(p==='work'){hy=.55;tx=.4;ll=-1.35;lk=1.75;rl=-.35;rk=1.7;const q=performance.now()/110;la=-1.2+Math.sin(q)*.15;ra=-1.2+Math.cos(q)*.15;le=re=-.5}
  if(p==='down'){hy=.2;hx=1.45;tx=.05;hrx=-.8;la=-2.6+s*.5;ra=-2.6-s*.5;lk=.3;rk=.3;ll=s*.2;rl=-s*.2}
  if(p==='hook'){hy=1.15;tx=.15;hrx=.5;const q=performance.now()/500;ll=Math.sin(q)*.12;rl=-ll;la=ra=.1;lz=.15;rz=-.15}
- if(p==='carried'){hx=1.5;tx=.5;la=ra=-2.8;ll=rl=-.3;hy=1.0}
+ /* folded over the shoulder: legs in front, chest and arms hanging down the back */
+ if(p==='carried'){const q=Math.sin(performance.now()/170)*.12;hx=1.05;tx=1.2;la=-2.1+q;ra=-2.25-q;le=re=-.25;ll=-.4+q;rl=-.4-q;lk=rk=.12;hrx=.25;hy=1;lz=.12;rz=-.12}
+ if(p==='lift'){const u=clamp(ex*1.25,0,1),v=Math.sin(u*PI)*.35+(1-u);tx=.12+v*.75;hy=.92-v*.26;ll=-v*.95;rl=-v*.35;lk=v*1.1;rk=v*.9;la=-.6-u*.55;le=-.4-u*.95;ra=-.5*v-.15;re=-.35;lz=.12}
  if(p==='vault'){hy=1.25;tx=.7;ll=-1.6;rl=-.8;lk=1.6;rk=1.2;la=-1.3;ra=-1.3}
  if(p==='swing'){la=-.7;le=-.8;ra=ex<.35?-2.7:-2.7+(ex-.35)*4.4;re=-.35;tx=ex<.35?-.15:.45;ll=-.5;rl=.5;rk=.4;lk=.3}
  if(p==='smash'){const q=Math.abs(Math.sin(ex*9));ra=la=-2.6+q*2;tx=.1+q*.4}
  if(p==='stun'){tx=-.35;la=ra=-2.2;le=re=-1.7;hrx=.4;ll=-.2;rl=.25}
  if(p==='charge'){tx=.65;ra=-1.4;la=-1.3;le=re=-.6;ll=-s*1.1;rl=s*1.1;lk=rk=.7}
- if(p==='lug'){ll=-s*.6*a;rl=s*.6*a;lk=.1+Math.max(0,c)*.8;rk=.1+Math.max(0,-c)*.8;la=-2.3;le=-1;ra=-.2}
+ if(p==='lug'){ll=-s*.6*a;rl=s*.6*a;lk=.1+Math.max(0,c)*.8;rk=.1+Math.max(0,-c)*.8;la=-1.15;le=-1.35;ra=-.2}
  {const y=m.g.rotation.y,w=dt>0?Math.atan2(Math.sin(y-(m.ly??y)),Math.cos(y-(m.ly??y)))/dt:0;m.ly=y;const L=(p==='run'||p==='charge')&&sp>1.5?clamp(-w*.045,-.22,.22):0;m.hip.rotation.z+=(L+(m.hurt&&p==='run'?s*.05*a:0)-m.hip.rotation.z)*Math.min(1,dt*8)}
  const k=1-Math.exp(-dt*(p==='swing'?30:14)),L=(o,ax,v)=>o.rotation[ax]+=(v-o.rotation[ax])*k;
  m.hip.position.y+=(hy-m.hip.position.y)*k;L(m.hip,'x',hx);L(m.tor,'x',tx);L(m.head,'x',hrx);L(m.lL.a,'x',ll);L(m.rL.a,'x',rl);L(m.lL.b,'x',lk);L(m.rL.b,'x',rk);L(m.lA.a,'x',la);L(m.rA.a,'x',ra);L(m.lA.b,'x',le);L(m.rA.b,'x',re);L(m.lA.a,'z',lz);L(m.rA.a,'z',rz);
@@ -218,8 +220,12 @@ function load(sim,me){wipe();W=sim.W;map=sim.G.map;tw=null;dress(W,map);for(cons
 function light(x,z){moon.position.set(x+14,26,z-10);moon.target.position.set(x,0,z);lamp.position.set(x,3.1,z)}
 function draw(sim,dt,view,me,watch){const G=sim.G,K=sim.K,t=performance.now()/1000;
  sim.S.forEach((s,i)=>{const m=MS[i],g=m.g;g.visible=s.st!=='locker'&&s.st!=='dead'&&s.st!=='escaped'&&hid!==s;let p='run',y=0;if(s.v)p='vault';else if(s.st==='down')p='down';else if(s.st==='hooked'){p='hook';y=.35}else if(s.st==='carried')p='carried';else if(s.act)p=s.act.t==='unhook'?'run':'work';else if(s.sneak)p='crouch';
-  g.position.set(s.x,y,s.z);if(s.st==='carried')g.position.set(K.x-Math.sin(K.yaw)*.25,1,K.z-Math.cos(K.yaw)*.25);if(s.st==='carried'&&isFP)g.visible=false;g.rotation.y=s.st==='carried'?K.yaw:s.yaw;m.hurt=s.st==='free'&&s.hp<2;{const k=s.item?s.item.k:'';if(m.ik!==k){m.ik=k;if(m.it)m.it.parent.remove(m.it);m.it=null;if(k){m.it=heldItem(k);m.rA.b.add(m.it)}}}pose(m,p,s.sp,dt);if(m.st&&s.sp>3.5&&g.visible&&Math.hypot(s.x-cam.position.x,s.z-cam.position.z)<16)fx('step',s.x,s.z)});
- const m=MK,b=K.busy&&K.busy.t;m.g.position.set(K.x,K.pose==='vault'?.3:0,K.z);m.g.rotation.y=K.yaw;m.g.visible=!isFP&&hid!==K;pose(m,K.pose||'run',K.sp,dt,K.px||0);
+  let gx=s.x,gz=s.z,ga=s.yaw;if(s.st==='carried'){const k=MK.s,L=MK.kind==='hush'?.24:.32;gx=K.x+Math.cos(K.yaw)*L*k;gz=K.z-Math.sin(K.yaw)*L*k;y=(MK.hip.position.y+.6)*k-.86;ga=K.yaw+PI}
+  /* glide between ground, shoulder and hook instead of jumping */
+  if(m.was!==s.st){if(m.was&&(s.st==='carried'||s.st==='hooked'||m.was==='carried')&&m.at&&Math.hypot(m.at[0]-gx,m.at[2]-gz)<4){m.from=m.at;m.bl=0;m.bT=s.st==='carried'?.6:.4}m.was=s.st}
+  if(m.from){m.bl+=dt/m.bT;const k=Math.min(1,m.bl),e=k*k*(3-2*k);gx=m.from[0]+(gx-m.from[0])*e;y=m.from[1]+(y-m.from[1])*e+(s.st==='carried'?Math.sin(k*PI)*.15:0);gz=m.from[2]+(gz-m.from[2])*e;ga=m.from[3]+Math.atan2(Math.sin(ga-m.from[3]),Math.cos(ga-m.from[3]))*e;if(k>=1)m.from=null}
+  g.position.set(gx,y,gz);g.rotation.y=ga;m.at=[gx,y,gz,ga];m.hurt=s.st==='free'&&s.hp<2;{const k=s.item?s.item.k:'';if(m.ik!==k){m.ik=k;if(m.it)m.it.parent.remove(m.it);m.it=null;if(k){m.it=heldItem(k);m.rA.b.add(m.it)}}}pose(m,p,s.sp,dt);if(m.st&&s.sp>3.5&&g.visible&&Math.hypot(s.x-cam.position.x,s.z-cam.position.z)<16)fx('step',s.x,s.z)});
+ const m=MK,b=K.busy&&K.busy.t;m.g.position.set(K.x,K.pose==='vault'?.3:0,K.z);m.g.rotation.y=K.yaw;m.g.visible=!isFP&&hid!==K;if(K.carry)pose(m,K.busy?'lift':'lug',K.sp,dt,K.busy&&K.busy.T?K.busy.e/K.busy.T:1);else pose(m,K.pose||'run',K.sp,dt,K.px||0);
  if(m.kind==='hush'){const want=b==='warp'?0:me===4&&!watch?1:K.st!=='chase'&&!K.carry?.42:1;m.vis+=(want-m.vis)*Math.min(1,dt*(b==='warp'?5:3));m.g.traverse(o=>{if(o.material&&o.material.transparent&&!o.isSprite)o.material.opacity=m.vis})}
  if(vm){vm.visible=isFP;const a=vm.arm,sw=K.pose==='swing',sm=K.pose==='smash',u=K.px||0,k=1-Math.exp(-dt*(sw?26:10));let rx=-1.15,rz=.12,px=-.42,py=-.12;if(sw){rx=u<.33?-2.5:-2.5+(u-.33)*3.6;rz=u<.33?-.1:.5}else if(sm)rx=-1.9+Math.abs(Math.sin(u*9))*1.2;else if(K.pose==='stun')rx=-.3;else if(K.carry)rx=-.7;else if(K.pose==='charge')rx=-1.5;const bob=Math.min(1,K.sp/4);a.rotation.x+=(rx+Math.sin(m.ph)*.05*bob-a.rotation.x)*k;a.rotation.z+=(rz-a.rotation.z)*k;a.position.set(px+Math.cos(m.ph)*.015*bob,py-.12+Math.abs(Math.sin(m.ph))*.02*bob,.35);a.children[2].rotation.x+=(-.35-a.children[2].rotation.x)*k}
  const f=Math.sin(K.yaw),h=Math.cos(K.yaw);stain.position.set(K.x+f*.9,2.2,K.z+h*.9);stain.target.position.set(K.x+f*4,0,K.z+h*4);stain.intensity=isFP?.8:m.kind==='hush'&&K.st!=='chase'?0:2.2;lamp.intensity=isFP?1.1:.5;

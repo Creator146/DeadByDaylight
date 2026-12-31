@@ -167,7 +167,7 @@ function makeSim(o){ // o:{map,kk,dif,seed,surv:[{name,human}],khuman,kname}
  function die(s){if(s.hook){s.hook.s=null;s.hook=null}if(s.lk){s.lk.s=null;s.lk=null}if(K.carry===s)K.carry=null;s.st='dead';s.act=null;s.v=null;K.stat.kills++;K.score+=500;all('toast',s.name+' is gone');done(s)}
  function esc(s){if(!alive(s))return;s.st='escaped';s.act=null;pts(s,1000);all('say',s.name+' escaped');done(s)}
  function done(s){const a=S.filter(alive);tell(s,'done');if(!a.length){G.over=true;all('over');return}
-  if(a.length===1&&!G.hatch){const p=rndFree(q=>dist(q,a[0])>18&&dist(q,K)>12);G.hatch=p;tell(a[0],'toast','The hatch is open',"You're the last one. Find it.");kt('say','One left. The hatch has opened somewhere.')}}
+  if(a.length===1&&!G.hatch&&!G.cook){const p=rndFree(q=>dist(q,a[0])>18&&dist(q,K)>12);G.hatch=p;tell(a[0],'toast','The hatch is open',"You're the last one. Find it.");kt('say','One left. The hatch has opened somewhere.')}}
  function freed(s,by){if(s.hook){const h=s.hook;h.s=null;const f=nearFree(h,by||s);s.x=f.x;s.z=f.z;s.hook=null}s.st='free';s.hp=1;s.heal=0;{const gd=by!==s&&pk(by,'guard');s.inv=G.t+(gd?9:5);if(gd)tell(by,'perk','guard')}s.boost=G.t+3;snd('vault',s);if(by!==s){pts(by,250,'Saved '+s.name);by.stat.saves++}tell(s,'toast','Free',"Run! You can't be hit for 5 seconds.");kt('say',s.name+' got off the hook.')}
  function workGen(s,g,dt){if(g.done||G.pw)return false;const c=S.filter(q=>q.act?.t==='gen'&&q.act.o===g).length;{let v=s.bot?.98*s.skill:1;if(pk(s,'hands'))v*=1.1;if(hexOn('decay'))v*=.93;if(s.item&&s.item.k==='toolbox'){v*=1.6;spend(s,dt/11)}g.p+=dt/GEN_TIME*v*(c>1?.85:1)}g.hot=G.t;
   if(g.p>=1){g.done=true;g.p=1;snd('gendone',g);G.left--;for(const q of S)if(q.act?.o===g){q.stat.gens++;pts(q,300)}if(G.left<=0&&!G.pw)power();else{sv('toast','Generator done',G.left+' more to go');kt('toast','They fixed one',G.left+' more and the gates get power.')}K.noise={x:g.x,z:g.z,t:G.t};kt('ping',g.x,g.z);return false}return true}
@@ -335,6 +335,8 @@ function makeSim(o){ // o:{map,kk,dif,seed,surv:[{name,human}],khuman,kname}
   while(trails.length&&G.t-trails[0].t>trailT)trails.shift();
   if(K.bot){if(G.t>2)killerStep(dt)}else humanK(dt);projStep(dt);
   if(G.tollT&&G.t>G.tollT){G.tollT=0;if(hexOn('toll')){sv('toast',...CURSE.toll);kt('toast','Last Toll','One hit downs anyone until they break the totem.')}}
+  /* nobody left who could save anyone: don't make people sit through the timers */
+  {const a=S.filter(alive);if(a.length&&a.every(s=>s.st==='down'||s.st==='hooked')){if(!G.cook){G.cook=G.t+1.6;all('toast','Nobody left standing')}else if(G.t>G.cook){for(const s of a)die(s);return}}else G.cook=0}
   if(G.end&&G.t>G.end)for(const s of S)if(alive(s)&&!G.over)die(s)}
 
  /* ---------- network snapshots ---------- */
