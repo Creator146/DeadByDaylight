@@ -4,8 +4,8 @@ const Y=HYSim,{KILLERS,DIFF,MAPS,NAMES,N,I,angd,clamp,dist}=Y,{scene,cam,rn}=HYW
 const $=i=>document.getElementById(i),show=(i,v)=>$(i).toggleAttribute('hidden',!v),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('hy_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('hy_'+k,JSON.stringify(v))}catch(e){}}};
 const LIVE='https://hollow-yard.onrender.com',ONLINE=/(^|\.)onrender\.com$|^localhost$|^127\./.test(location.hostname);
-let o={role:store.get('role','surv'),kk:store.get('k','foreman'),map:store.get('map','yard'),dif:store.get('d','normal'),name:store.get('name','')};
-if(!KILLERS[o.kk]&&o.kk!=='random')o.kk='foreman';if(!MAPS[o.map]&&o.map!=='random')o.map='yard';if(!DIFF[o.dif])o.dif='normal';
+let o={role:store.get('role','surv'),name:store.get('name','')};
+const any=q=>{const k=Object.keys(q);return k[R()*k.length|0]}; // map, killer and difficulty are random every match
 let sim=null,mode=null,me=0,paused=false,ended=false,watch=false,cy=0,cp=.2,camD=4,shake=0,fp=store.get('fp',true),lookBack=false,touch=matchMedia('(pointer:coarse)').matches;
 let sc=null,scT=3,toT=0,subT=0,pings=[],inp={x:0,y:0},keys={},screen='menu';
 const self=()=>me===4?sim.K:sim.S[me],mine=()=>!ended||!watch;
@@ -131,8 +131,8 @@ function go(s){screen=s;for(const k of['menu','online','lobby'])show(k,s===k);sh
 function begin(op,who,md){audio();sim=null;mode=md;me=who;ended=watch=paused=false;sc=null;pings=[];shake=0;hist=[];first=true;lastM='';hudN=0;seq=0;sendT={};setSneak(false);still();
  sim=Y.makeSim(op);if(md==='net')for(const s of sim.S)s.sneak=false;HYW.load(sim,me);go('game');show('end',false);show('pm',false);document.body.classList.toggle('kl',me===4);const e=me>=0?self():sim.S[0];cy=Math.atan2(35-e.x,35-e.z);cp=me===4?.05:.2;$('back').textContent=me===4?'Change view':'Look back';
  now=0;if(me===4)toast('Hunt','Catch all four. '+KILLERS[op.kk].kd);else toast('Run',KILLERS[op.kk].name+' is here. Fix generators: walk to a bolt marker and press '+(touch?'the big button.':'E.'))}
-function solo(){const kk=o.kk==='random'?Object.keys(KILLERS)[R()*3|0]:o.kk,map=o.map==='random'?Object.keys(MAPS)[R()*5|0]:o.map,k=o.role==='kill';
- begin({map,kk,dif:o.dif,seed:R()*2**31|0,khuman:k,surv:NAMES.map((n,i)=>({name:!k&&i===0?(o.name||'You'):n,human:!k&&i===0}))},k?4:0,'solo');lock()}
+function solo(){const k=o.role==='kill';
+ begin({map:any(MAPS),kk:any(KILLERS),dif:any(DIFF),seed:R()*2**31|0,khuman:k,surv:NAMES.map((n,i)=>({name:!k&&i===0?(o.name||'You'):n,human:!k&&i===0}))},k?4:0,'solo');lock()}
 function endMine(){if(ended)return;ended=true;sc=null;show('sc',false);document.exitPointerLock?.();const e=me>=0?self():null;if(ac)quiet();
  setTimeout(()=>{if(!sim||screen!=='game'||result)return;if(mode==='solo')results(sim.stats());else{const s=self();head(s.st==='escaped'?'Escaped':'Sacrificed',s.st==='escaped'?'You got out. Your team is still in there.':'You are out. You can watch how it ends.');$('eb').innerHTML='';$('again').textContent='Keep watching';$('tomenu').textContent='Leave match';show('end',true)}},1300)}
 const head=(a,b)=>{$('et').textContent=a;$('es').textContent=b};
@@ -149,20 +149,17 @@ function leave(){if(mode==='net'||screen==='lobby'||screen==='online'){net({t:'l
 function pause(v){if(!sim||ended&&!watch)return;paused=v;show('pm',v);if(v){still();document.exitPointerLock?.();if(ac&&mode==='solo')quiet();$('pt').textContent=mode==='net'?'The match keeps running.':'Paused'}else lock()}
 $('pause').onclick=()=>pause(!paused);$('resume').onclick=()=>pause(false);$('quit').onclick=()=>leave();$('mute').onclick=()=>{const m=!store.get('mute',false);store.set('mute',m);if(mg)mg.gain.value=m?0:.9;mlabel()};const mlabel=()=>$('mute').textContent=store.get('mute',false)?'Sound: off':'Sound: on';mlabel();
 $('spec').querySelector('button').onclick=()=>{const L=sim.S.filter(sim.alive);if(L.length){const i=L.indexOf(view());watchI=L[(i+1)%L.length].i}};
-const tmap=()=>o.map==='random'?'yard':o.map,tk=()=>o.kk==='random'?'foreman':o.kk;
+const tmap=()=>any(MAPS),tk=()=>any(KILLERS);
 const chips=(id,L,sel,f)=>{$(id).innerHTML=Object.entries(L).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===sel}">${v}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(b){audio();play('click',.4,null,1,0);f(b.dataset.v)}}};
-const names=q=>Object.fromEntries(Object.entries(q).map(([k,v])=>[k,v.name.replace('The ','')])),KN={...names(KILLERS),random:'Random'},MN={...names(MAPS),random:'Random'},DN=names(DIFF);
-const set=(k,s)=>v=>{o[k]=v;store.set(s,v);if(k==='map'||k==='kk')HYW.title(tmap(),tk());opts()};
-function opts(){chips('rs',{surv:'Play survivor',kill:'Play killer'},o.role,set('role','role'));chips('ks',KN,o.kk,set('kk','k'));chips('ms',MN,o.map,set('map','map'));chips('ds',DN,o.dif,set('dif','d'));$('kd').textContent=o.kk==='random'?'You find out when the match starts.':KILLERS[o.kk][o.role==='kill'?'kd':'d'];device()}
-$('solo').onclick=()=>{audio();solo()};
-$('onl').onclick=()=>{audio();if(!ONLINE){$('kd').textContent='Online runs on the website. Opening it now.';return}status('');go('online')};if(!ONLINE){const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.className='alt';a.id='onl';a.textContent='Play online';$('onl').replaceWith(a)}
-$('nm').value=o.name;const who=()=>{o.name=$('nm').value.trim().slice(0,14);store.set('name',o.name);return{name:o.name,role:o.role==='kill'?'kill':'any',kk:o.kk}};
+const opts=device,pickRole=r=>()=>{o.role=r;store.set('role',r);audio();solo()};
+$('asS').onclick=pickRole('surv');$('asK').onclick=pickRole('kill');
+$('onl').onclick=()=>{audio();if(!ONLINE){return}status('');go('online')};if(!ONLINE){const a=document.createElement('a');a.href=LIVE;a.target='_blank';a.rel='noopener';a.className='alt';a.id='onl';a.textContent='Play online';$('onl').replaceWith(a)}
+$('nm').value=o.name;const who=()=>{o.name=$('nm').value.trim().slice(0,14);store.set('name',o.name);return{name:o.name,role:o.role}};
 $('quick').onclick=()=>connect({t:'quick',...who()});$('make').onclick=()=>connect({t:'make',...who()});$('join').onclick=()=>{const c=$('cd').value.trim().toUpperCase();if(c.length!==4)return status('Room codes have 4 letters.');connect({t:'join',code:c,...who()})};$('nb').onclick=()=>leave();
 $('cd').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
-let copyT=0;function drawLobby(){if(!lob)return;const p=lob.ps.find(q=>q.id===lob.me)||{},host=lob.host===lob.me;$('lc').textContent=lob.code;$('ll').innerHTML=lob.ps.map(q=>`<li><b>${esc(q.name)}${q.id===lob.me?' (you)':''}</b><span>${{any:'Any role',surv:'Survivor',kill:'Killer: '+KN[q.kk]}[q.role]}</span></li>`).join('')+(lob.ps.length<5?`<li class="e"><span>${5-lob.ps.length} open. Bots fill empty spots.</span></li>`:'');
- chips('lr',{any:'Any role',surv:'Survivor',kill:'Killer'},p.role,v=>net({t:'pref',role:v}));chips('lk',KN,p.kk,v=>net({t:'pref',kk:v}));show('lk',p.role==='kill');
- show('hs',host);if(host){chips('lm',MN,lob.map,v=>net({t:'set',map:v}));chips('ld',DN,lob.dif,v=>net({t:'set',dif:v}))}
- $('lw').textContent=lob.cd?'Starts in '+lob.cd+' seconds':host?'':'Waiting for the host to start. Map: '+MN[lob.map];show('lgo',host);$('lgo').textContent=lob.cd?'Start now':'Start match'}
+let copyT=0;function drawLobby(){if(!lob)return;const p=lob.ps.find(q=>q.id===lob.me)||{},host=lob.host===lob.me;$('lc').textContent=lob.code;$('ll').innerHTML=lob.ps.map(q=>`<li><b>${esc(q.name)}${q.id===lob.me?' (you)':''}</b><span>${q.role==='kill'?'Killer':'Survivor'}</span></li>`).join('')+(lob.ps.length<5?`<li class="e"><span>${5-lob.ps.length} open. Bots fill empty spots.</span></li>`:'');
+ chips('lr',{surv:'Survivor',kill:'Killer'},p.role,v=>{o.role=v;store.set('role',v);net({t:'pref',role:v})});
+ $('lw').textContent=lob.cd?'Starts in '+lob.cd+' seconds':lob.ps.filter(q=>q.role==='kill').length>1?'More than one wants killer, so it will be picked at random.':host?'':'Waiting for the host to start.';show('lgo',host);$('lgo').textContent=lob.cd?'Start now':'Start match'}
 $('lgo').onclick=()=>{audio();net({t:'go'})};$('lb').onclick=()=>leave();
 $('lcp').onclick=()=>{const u=location.origin+'/?room='+lob.code,b=$('lcp'),ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy link',1500)};navigator.clipboard?.writeText(u).then(ok,()=>{b.textContent=u})};
 
