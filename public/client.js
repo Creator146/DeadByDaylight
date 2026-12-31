@@ -18,13 +18,14 @@ function audio(){if(ac){if(ac.state!=='running')ac.resume();return}try{ac=new(wi
  rv=ac.createConvolver();const L=ac.sampleRate*1.3|0,b=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<L;i++){l+=((R()*2-1)-l)*.35;d[i]=l*Math.pow(1-i/L,3.2)}}rv.buffer=b;const rg=ac.createGain();rg.gain.value=.35;rv.connect(rg);rg.connect(mg);
  const go=()=>{for(const k in HYSounds)HYSounds[k].forEach((s,i)=>{const a=Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;ac.decodeAudioData(a,q=>{(buf[k]=buf[k]||[]).push(q)},()=>{})})};
  if(window.HYSounds)go();else{const s=document.createElement('script');s.src='sounds.js';s.onload=go;document.head.append(s)}}
-function play(k,v=1,p=null,rate=1,wet=.2,delay=0){if(!ac||!buf[k])return;let g=v,pan=0,lp=0;if(p&&sim){const e=view(),dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz);g*=Math.max(0,1-d/38)/(1+d*.14);if(g<.012)return;pan=d<.5?0:-Math.sin(angd(cy,Math.atan2(dx,dz)))*Math.min(.85,d/6);lp=d>7?9000*Math.pow(.93,d-7)+500:0}
+function play(k,v=1,p=null,rate=1,wet=.2,delay=0,far=0){if(!ac||!buf[k])return;let g=v,pan=0,lp=0;if(p&&sim){const e=view(),dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz);g*=far?Math.max(.12,1-d/80)/(1+d*.05):Math.max(0,1-d/38)/(1+d*.14);if(g<.012)return;pan=d<.5?0:-Math.sin(angd(cy,Math.atan2(dx,dz)))*Math.min(.85,d/6);lp=d>7?9000*Math.pow(.93,d-7)+500:0}
  const s=ac.createBufferSource(),q=ac.createGain();s.buffer=buf[k][R()*buf[k].length|0];s.playbackRate.value=rate*(.95+R()*.1);q.gain.value=g;let n=s;if(lp){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;n.connect(f);n=f}n.connect(q);n=q;
  if(ac.createStereoPanner){const t=ac.createStereoPanner();t.pan.value=pan;n.connect(t);n=t}n.connect(mg);if(wet){const w=ac.createGain();w.gain.value=wet;n.connect(w);w.connect(rv)}s.start(ac.currentTime+delay)}
 function loop(k,v,rate=1){if(!ac||!buf[k])return;let l=loops[k];if(!l){if(v<.004)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[k][0];s.loop=true;const D=s.buffer.duration;s.loopStart=.06;s.loopEnd=D-.08;g.gain.value=0;s.connect(g);g.connect(mg);s.start(0,.1);l=loops[k]={s,g}}l.g.gain.setTargetAtTime(v,ac.currentTime,.12);l.s.playbackRate.value=rate}
 const quiet=()=>{for(const k in loops)loops[k].g.gain.setTargetAtTime(0,ac.currentTime,.2)};
 const SND={vault(p){play('cloth',.7,p);play('wood',.35,p,.8,.2,.12)},slam(p){play('plank',1.3,p,.8,.4);play('wood',1.1,p,.7,.4,.03)},smash(p){play('chop',1,p,.8);play('plank',1,p,.95,.3,.05);play('snap',.8,p,.8,.2,.1);play('wood',.8,p,.6,.3,.16)},
- swing(p){play('whoosh',.8,p,1.25)},hit(p){play('punch',1.3,p,.85,.3);play('gasp',.75,p,1,.3,.1)},hook(p){play('chain',1,p,.85,.4);play('metal',.7,p,.7,.4,.05);play('gasp',.8,p,.9,.4,.2)},boom(p){play('crunch',1,p,.8,.4);play('spark',.5,p,1,.3,.1)},
+ swing(p){play('whoosh',.8,p,1.25)},hit(p){play('punch',1.3,p,.85,.3)},hook(p){play('chain',1,p,.85,.4);play('metal',.7,p,.7,.4,.05)},
+ cry(p,i){play('cry'+i,.8,p,1,.3,.06,1)},yell(p,i){play('yell'+i,.85,p,1,.4,.08,1)},hookyell(p,i){play('yell'+i,1.1,p,1.06,.6,.15,1)},boom(p){play('crunch',1,p,.8,.4);play('spark',.5,p,1,.3,.1)},
  gendone(p){play('lever',1.2,p,.9,.4);play('start',.9,p,1,.4,.15)},horn(){play('whistle',.5,null,.8,.5)},gate(p){play('gate',1.2,p,1,.4)},stun(p){play('clang',.8,p,.8,.4);play('punch',.8,p,.8)},dash(p){play('whooshs',.5,p,.9);play('cloth',.6,p,1.2)},
  throw(p){play('chains',.9,p,1);play('whooshs',.6,p,.8)},clank(p){play('metal',.9,p,.9,.4)},charge(p){play('roar',.9,p,.85,.5)},warp(p){play('warp',.45,p,1.5,.6)},locker(p){play('lock',.9,p,.95,.3);play('latch',.6,p,1,.2,.12)}};
 
@@ -32,8 +33,8 @@ const SND={vault(p){play('cloth',.7,p);play('wood',.35,p,.8,.2,.12)},slam(p){pla
 let now=0;
 function toast(a,b){$('toast').textContent=a;$('toast').style.opacity=1;toT=now+1.8;if(b!=null)say(b)}
 function say(s){$('sub').textContent=s;subT=now+4}
-function onEv(q){for(const[to,k,a,b,c]of q){if(to!==-1&&to!==me)continue;
- if(k==='snd')SND[a]&&SND[a]({x:b,z:c});if(k==='tr'){if(mode==='net')sim.addTrail(a,b)}if(k==='toast'&&!(ended&&!watch))toast(a,b);if(k==='say')say(a);if(k==='shake')shake=a;if(k==='spark')HYW.spark(a);if(k==='ping')pings.push({x:a,z:b,t:now+4});
+function onEv(q){for(const[to,k,a,b,c,d]of q){if(to!==-1&&to!==me)continue;
+ if(k==='snd')SND[a]&&SND[a]({x:b,z:c},d);if(k==='tr'){if(mode==='net')sim.addTrail(a,b)}if(k==='toast'&&!(ended&&!watch))toast(a,b);if(k==='say')say(a);if(k==='shake')shake=a;if(k==='spark')HYW.spark(a);if(k==='ping')pings.push({x:a,z:b,t:now+4});
  if(k==='done')endMine();if(k==='over'&&mode==='solo'&&!ended)endMine()}}
 let hudN=0;
 /* one line on what each survivor is doing. A killer player only learns what they could know anyway. */
@@ -70,15 +71,28 @@ const hold=(id,d,u)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preve
 hold('act',press);hold('dash',power);hold('sneak',side2);hold('back',()=>{if(me===4){fp=!fp;store.set('fp',fp)}else lookBack=true},()=>lookBack=false);
 const cv=$('c'),joy=$('joy'),knob=joy.firstElementChild;let jid=null,lid=null,jx,jy,lx,ly;
 const lock=()=>{if(!touch)try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}};
-cv.addEventListener('pointerdown',e=>{audio();if(screen!=='game')return;const t=e.pointerType!=='mouse';if(t!==touch){touch=t;device()}if(paused||(ended&&!watch))return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(!touch&&document.pointerLockElement===cv){if(e.button===0)press();return}
- if(touch&&e.clientX<innerWidth*.45&&jid===null){jid=e.pointerId;jx=e.clientX;jy=e.clientY;joy.style.left=jx-60+'px';joy.style.bottom='auto';joy.style.top=jy-60+'px';joy.style.opacity=1}else{lid=e.pointerId;lx=e.clientX;ly=e.clientY;if(!touch)lock()}});
-cv.addEventListener('pointermove',e=>{const lk=document.pointerLockElement===cv;if(e.pointerId===jid){let x=e.clientX-jx,y=e.clientY-jy;const d=hyp(x,y),m=Math.min(d,46);if(d){x*=m/d;y*=m/d}knob.style.transform=`translate(${x}px,${y}px)`;const u=m>12?1:0;inp.x=u*x/(m||1);inp.y=-u*y/(m||1)}
- else if(lk||e.pointerId===lid){const dx=lk?e.movementX:e.clientX-lx,dy=lk?e.movementY:e.clientY-ly;lx=e.clientX;ly=e.clientY;const q=lk?.0024:touch?.0062:.005;cy-=dx*q;cp=clamp(cp+dy*q*.7,-.6,1.1)}});
-const up=e=>{if(e.pointerId===jid){jid=null;inp.x=inp.y=0;knob.style.transform='';joy.style.cssText=''}if(e.pointerId===lid)lid=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);addEventListener('contextmenu',e=>e.preventDefault());
+const look=(dx,dy,q)=>{cy-=dx*q;cp=clamp(cp+dy*q*.7,-.6,1.1)},canTouch=()=>screen==='game'&&!paused&&(!ended||watch);
+/* Thumbstick. The phone's own list of fingers is the truth: a finger that is not on it is let go, so the stick can't get stuck. */
+const JR=46;
+function jend(){jid=null;inp.x=inp.y=0;knob.style.transform='';joy.style.cssText=''}
+function jplace(){joy.style.left=jx-60+'px';joy.style.top=jy-60+'px';joy.style.bottom='auto';joy.style.opacity=1}
+function jstart(t){const b=joy.getBoundingClientRect(),x=b.left+60,y=b.top+60;jid=t.identifier;if(hyp(t.clientX-x,t.clientY-y)<62){jx=x;jy=y}else{jx=Math.max(56,t.clientX);jy=Math.min(innerHeight-56,t.clientY)}jplace();jmove(t)}
+function jmove(t){let x=t.clientX-jx,y=t.clientY-jy,d=hyp(x,y);if(d>JR+14){const k=1-(JR+14)/d;jx+=x*k;jy+=y*k;x=t.clientX-jx;y=t.clientY-jy;d=hyp(x,y);jplace()}const m=Math.min(d,JR)/(d||1);knob.style.transform=`translate(${x*m}px,${y*m}px)`;if(d>9){inp.x=x/d;inp.y=-y/d}else inp.x=inp.y=0}
+function lstart(t){lid=t.identifier;lx=t.clientX;ly=t.clientY}
+function grabT(t){if(jid===null&&t.clientX<innerWidth*.5)jstart(t);else if(lid===null)lstart(t)}
+const sync=e=>{const on=[...e.touches].map(t=>t.identifier);if(jid!==null&&!on.includes(jid))jend();if(lid!==null&&!on.includes(lid))lid=null};
+for(const n of['touchstart','touchend','touchcancel'])addEventListener(n,sync,{capture:true,passive:true});
+cv.addEventListener('touchstart',e=>{e.preventDefault();audio();if(!touch){touch=true;device()}if(canTouch())for(const t of e.changedTouches)grabT(t)},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();sync(e);if(!canTouch())return;for(const t of e.changedTouches){if(t.identifier===jid)jmove(t);else if(t.identifier===lid){look(t.clientX-lx,t.clientY-ly,.0062);lx=t.clientX;ly=t.clientY}else grabT(t)}},{passive:false});
+cv.addEventListener('touchend',e=>{e.preventDefault();audio()},{passive:false});
+/* mouse */
+let drag=false;
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;audio();if(screen!=='game')return;if(touch){touch=false;device()}if(!canTouch())return;if(document.pointerLockElement===cv){if(e.button===0)press();return}drag=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}lx=e.clientX;ly=e.clientY;lock()});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;if(document.pointerLockElement===cv)look(e.movementX,e.movementY,.0024);else if(drag){look(e.clientX-lx,e.clientY-ly,.005);lx=e.clientX;ly=e.clientY}});
+for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,()=>drag=false);addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(screen!=='game'||e.repeat||/INPUT/.test(e.target.tagName))return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useBtn()}if(e.code==='KeyQ')power();if(e.code.startsWith('Shift')&&me!==4)setSneak(true);if(e.code==='KeyV'&&me===4){fp=!fp;store.set('fp',fp)}if(e.code==='KeyP'||e.code==='Escape')pause(!paused);if(e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code.startsWith('Shift')&&me!==4)setSneak(false)});
-const still=()=>{for(const k in keys)keys[k]=false;inp.x=inp.y=0;jid=lid=null;joy.style.cssText='';knob.style.transform=''};addEventListener('blur',still);
+const still=()=>{for(const k in keys)keys[k]=false;jend();lid=null};addEventListener('blur',still);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){still();if(sim&&mode==='net')sendIn(true);if(sim&&mode==='solo'&&!ended)pause(true);if(ac)ac.suspend()}else if(ac)ac.resume()});
 function readInput(){let x=inp.x,y=inp.y;if(keys.KeyW||keys.ArrowUp)y+=1;if(keys.KeyS||keys.ArrowDown)y-=1;if(keys.KeyA||keys.ArrowLeft)x-=1;if(keys.KeyD||keys.ArrowRight)x+=1;const q=self().in;q.m=!paused&&!ended&&hyp(x,y)>.25?1:0;if(q.m)q.a=Math.atan2(Math.sin(cy)*y-Math.cos(cy)*x,Math.cos(cy)*y+Math.sin(cy)*x);q.sn=sneak?1:0;q.cy=cy;return q}
 function device(){document.body.classList.toggle('pc',!touch);$('how').textContent=touch?'Left thumb moves, right thumb looks. Running leaves scratch marks the killer follows; sneaking doesn\'t.':'WASD move, mouse look, E use, Q dash or power, Shift sneak, F look back. As killer: click to attack, V changes view.'}

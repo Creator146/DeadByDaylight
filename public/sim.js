@@ -76,7 +76,7 @@ function makeSim(o){ // o:{map,kk,dif,seed,surv:[{name,human}],khuman,kname}
  const G={t:0,kk:o.kk,map:o.map,dif:o.dif,left:GENS,pw:false,end:0,over:false,hatch:null,seed:o.seed};
  let ev=[],trails=[],proj=null;
  const tell=(s,...a)=>{if(!s.bot)ev.push([s.i,...a])},all=(...a)=>ev.push([-1,...a]),kt=(...a)=>{if(!K.bot)ev.push([4,...a])},sv=(...a)=>{for(const s of S)tell(s,...a)};
- const snd=(n,p)=>all('snd',n,+p.x.toFixed(1),+p.z.toFixed(1));
+ const snd=(n,p,who)=>all('snd',n,+p.x.toFixed(1),+p.z.toFixed(1),who??0);
  const pts=(s,n,why)=>{s.score+=n;if(why)tell(s,'toast',why)};
  const free=(x,z)=>x>=0&&z>=0&&x<N&&z<N&&W.g[I(x,z)]===0;
  /* nav */
@@ -128,10 +128,10 @@ function makeSim(o){ // o:{map,kk,dif,seed,surv:[{name,human}],khuman,kname}
   if(hit){if(K.carry){const c=K.carry;release(c);tell(c,'toast','Saved by '+s.name)}stun(2.4);pts(s,200,'Pallet stun!');s.stat.stuns++}}
  function release(c){c.st='free';c.hp=1;c.x=K.x;c.z=K.z;c.inv=G.t+2.5;c.boost=G.t+3;K.carry=null;collide(c)}
  function stun(T){K.busy={t:'stun',T,e:0};K.v=null;snd('stun',K);kt('toast','Stunned');kt('shake',.4)}
- function hurt(s){if(s.inv>G.t||s.st!=='free')return false;s.act=null;s.v=null;s.hp--;s.heal=0;s.inv=G.t+1.2;tell(s,'shake',.5);snd('hit',s);K.score+=150;K.stat.hits++;
+ function hurt(s){if(s.inv>G.t||s.st!=='free')return false;s.act=null;s.v=null;s.hp--;s.heal=0;s.inv=G.t+1.2;tell(s,'shake',.5);snd('hit',s);snd(s.hp>0?'cry':'yell',s,s.i);K.score+=150;K.stat.hits++;
   if(s.hp>0){s.boost=G.t+2;tell(s,'toast','Injured','Speed burst! Break line of sight.');kt('toast','Hit')}
   else{s.st='down';K.stat.downs++;tell(s,'toast','Down','A teammate can pick you up.');for(const q of S)if(q!==s)tell(q,'say',s.name+' is down');kt('toast',s.name+' is down','Get close and pick them up.')}return true}
- function hookIt(s,h){s.st='hooked';s.hook=h;h.s=s;s.hooks++;s.x=h.hx;s.z=h.hz;s.yaw=h.yaw;s.ht=s.hooks===1?HOOK_T:HOOK_T*.6;s.tries=3;snd('hook',h);K.score+=300;K.stat.hooks++;kt('toast','Hooked');K.leave={x:h.x,z:h.z,t:G.t+22};if(s.hooks>=3){die(s);return}tell(s,'toast','Hooked','Your team can save you. Or try to break free.');for(const q of S)if(q!==s)tell(q,'toast',s.name+' hooked','Follow the red marker to save them.')}
+ function hookIt(s,h){s.st='hooked';s.hook=h;h.s=s;s.hooks++;s.x=h.hx;s.z=h.hz;s.yaw=h.yaw;s.ht=s.hooks===1?HOOK_T:HOOK_T*.6;s.tries=3;snd('hook',h);snd('hookyell',s,s.i);K.score+=300;K.stat.hooks++;kt('toast','Hooked');K.leave={x:h.x,z:h.z,t:G.t+22};if(s.hooks>=3){die(s);return}tell(s,'toast','Hooked','Your team can save you. Or try to break free.');for(const q of S)if(q!==s)tell(q,'toast',s.name+' hooked','Follow the red marker to save them.')}
  function die(s){if(s.hook){s.hook.s=null;s.hook=null}if(s.lk){s.lk.s=null;s.lk=null}if(K.carry===s)K.carry=null;s.st='dead';s.act=null;s.v=null;K.stat.kills++;K.score+=500;all('toast',s.name+' is gone');done(s)}
  function esc(s){if(!alive(s))return;s.st='escaped';s.act=null;pts(s,1000);all('say',s.name+' escaped');done(s)}
  function done(s){const a=S.filter(alive);tell(s,'done');if(!a.length){G.over=true;all('over');return}
@@ -206,7 +206,7 @@ function makeSim(o){ // o:{map,kk,dif,seed,surv:[{name,human}],khuman,kname}
  function pickUp(d){d.act=null;d.st='carried';K.carry=d;K.wig=0;K.busy={t:'rest',T:.9,e:0};K.tgt=null;K.st='patrol';snd('vault',d);tell(d,'toast','Wiggle!','Mash the button to break loose.');kt('say','Take them to a hook, fast.')}
  function wiggle(dt){const s=K.carry;K.wig+=dt*(s.bot?.035:.045);if(K.wig<1)return false;release(s);stun(2.6);pts(s,200,'Broke loose!');kt('toast','They broke loose');return true}
  function miss(s){if(s){pts(s,150,'Juked!');s.stat.jukes++}}
- function grab(s){leaveLocker(s);s.hp=0;s.st='down';snd('smash',s);snd('hit',s);K.stat.downs++;tell(s,'toast','Dragged out','The killer found you.')}
+ function grab(s){leaveLocker(s);s.hp=0;s.st='down';snd('smash',s);snd('hit',s);snd('yell',s,s.i);K.stat.downs++;tell(s,'toast','Dragged out','The killer found you.')}
  function busyStep(dt){const k=K,b=k.busy,hu=!k.bot,q0=k.in;b.e+=dt;k.sp=0;k.vx=k.vz=0;const u=b.e/b.T,end=b.e>=b.T;
   if(b.t==='lunge'){k.pose='swing';k.px=u;const s=b.s,tr=hu?3:D.turn,ta=hu?q0.cy:Math.atan2(s.x-k.x,s.z-k.z);b.a+=clamp(angd(b.a,ta),-tr*dt,tr*dt);stepTo(k,b.a,hu&&!q0.m&&u<.9?3:u<.25?3.6:6.3,dt,true,25);
    if(u>.3)for(const q of S)if(q.st==='free'&&dist(q,k)<(hu?1.5:1.3)&&Math.abs(angd(k.yaw,Math.atan2(q.x-k.x,q.z-k.z)))<(hu?.85:.75)&&los(k,q)&&hurt(q)){k.busy={t:'rest',T:q.hp>0?2.5:1.2,e:0,w:1};k.chT=0;return}
