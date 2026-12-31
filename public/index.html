@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hollow Yard</title>
+<meta name="claude:search" content="A 3D third-person survival horror chase game set in a foggy abandoned rail yard. Play as a survivor who repairs generators, vaults windows, slams pallets and jukes, or play as one of three original killers and hunt four survivors. Five maps, solo with bots or online with friends. Asymmetric horror, hide and chase, in the style of 1v4 survivor games. Works with touch or keyboard and mouse.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;900&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
+<style>
+:root{--fog:#1b2a2b;--bone:#ece6d4;--rust:#e2482d;--moss:#8fc7a8;--panel:#0f1a1bd9}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--fog);color:var(--bone);color-scheme:dark;
+ font:500 16px/1.4 "Barlow Semi Condensed","Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+h1,h2,.big{font-family:"Big Shoulders Stencil Display",Impact,sans-serif;font-weight:900;line-height:.92;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--moss);outline-offset:2px}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#c3200bcc 115%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="3D game view"></canvas><div id="vig"></div>
+
+<style>
+#ttl{position:fixed;left:20px;top:14px;right:20px;pointer-events:none;z-index:1}#ttl h1{font-size:clamp(56px,15vmin,112px);text-shadow:0 2px 14px #0008}
+.scr{position:fixed;inset:0;display:flex;align-items:flex-end;padding:16px 16px 14px;overflow-y:auto;touch-action:pan-y;background:linear-gradient(#101a1b99,transparent 26%,transparent 36%,#0f1a1bf0 66%)}
+.low{max-width:560px;width:100%;margin-top:auto}.low>*{margin:0 0 8px}
+.row{display:flex;gap:6px}.row.w{flex-wrap:wrap}
+.row button{flex:1 1 0;min-height:44px;padding:4px 6px;background:#2b3d3e;border-radius:3px;font-weight:700;line-height:1.1;white-space:nowrap}.row.w button{flex:1 1 30%}
+.row button[aria-pressed=true]{background:var(--bone);color:#14201f}
+#kd{min-height:44px;line-height:1.35}
+.go,.row .go{flex:1;width:100%;min-height:56px;background:var(--rust);border-radius:3px;font:900 25px/1 "Big Shoulders Stencil Display",Impact,sans-serif;color:#fff;padding:0 10px}.go.b,.row .go.b{background:var(--bone);color:#14201f}
+.alt{min-height:46px;padding:0 16px;background:#2b3d3e;border-radius:3px;font-weight:700;color:var(--bone);text-decoration:none;display:grid;place-items:center;flex:1}.row a.alt{min-height:56px;font-size:19px}
+.how{font-size:14px;color:#c4cdc4}#menu .low>.how{margin:0}
+label{display:block;font-weight:700}input{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;border:2px solid #5a6f6c;border-radius:3px;background:#0f1a1b;color:var(--bone);font:700 18px "Barlow Semi Condensed",sans-serif;user-select:text;-webkit-user-select:text}input:focus{outline:none;border-color:var(--moss)}#cd{text-transform:uppercase}
+#ns{min-height:22px;color:var(--moss);font-weight:700}
+#lobby .top{display:flex;justify-content:space-between;align-items:end;gap:12px}#lc{font-size:56px}#lobby ul{list-style:none;padding:0;border-top:2px solid var(--bone)}#lobby li{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid #ece6d433}#lobby .e{color:#b5bfb8}#lw:empty{display:none}#lobby{background:linear-gradient(#101a1b66,#0f1a1bf2 40%)}#lobby .low>.row:last-child{position:sticky;bottom:0;margin:0;padding:6px 0;background:#0f1a1b}#lcp{flex:none;overflow-wrap:anywhere;max-width:60%}
+@media (orientation:portrait){#toast{top:35%!important}#sub{top:calc(35% + 48px)!important}}
+@media (max-height:520px){.scr{justify-content:flex-end;background:linear-gradient(90deg,transparent 30%,#0f1a1bf2 58%)!important;padding:10px 14px}.low{max-width:50%;margin:auto 0}.low>*{margin-bottom:6px}#kd{min-height:0;font-size:14px}.row button{min-height:38px}#ttl{right:52%}.row.w button{flex:1 1 30%}.go,.row a.alt{min-height:46px}}
+</style>
+<div id="ttl"><h1>Hollow<br>Yard</h1></div>
+<div id="menu" class="scr"><div class="low"><div class="row" id="rs"></div><div class="row" id="ks"></div><p id="kd"></p><div class="row w" id="ms"></div><div class="row" id="ds"></div>
+<div class="row"><button class="go" id="solo">Play with bots</button><button class="go b" id="onl">Play online</button></div><p class="how" id="how"></p></div></div>
+<div id="online" class="scr" hidden><div class="low"><label>Your name<input id="nm" maxlength="14" autocomplete="off" placeholder="Player"></label>
+<button class="go" id="quick">Quick match</button><button class="go b" id="make">Make a room for friends</button>
+<label for="cd">Join with a code</label><div class="row"><input id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" style="margin:0;flex:2"><button id="join">Join</button></div><p id="ns" role="status"></p><button class="alt" id="nb" style="width:100%">Back</button></div></div>
+<div id="lobby" class="scr" hidden><div class="low"><div class="top"><div><span>Room code</span><div class="big" id="lc"></div></div><button class="alt" id="lcp">Copy link</button></div><ul id="ll"></ul>
+<div class="row" id="lr"></div><div class="row" id="lk"></div><div id="hs"><div class="row w" id="lm" style="margin-bottom:8px"></div><div class="row" id="ld"></div></div><p id="lw" role="status"></p><div class="row"><button class="alt" id="lb">Leave</button><button class="go" id="lgo" style="flex:2">Start match</button></div></div></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{position:absolute}
+#gl{left:14px;top:10px;display:flex;align-items:center;gap:10px}#gl .big{font-size:46px}#gl span{line-height:1.1;max-width:12ch}
+#gl{z-index:1;text-shadow:0 1px 3px #000}
+#team{left:8px;top:64px;width:154px;display:grid;gap:3px;font-size:13px;line-height:1.2}
+#team div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;padding:4px 7px;background:#0f1a1bc4;border-radius:3px}
+#team b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#team i{font-style:normal;font-weight:700}#team span{grid-column:1/-1;color:#c9d2ca}
+#team .ch{background:#a32614}#team .ch i,#team .ch span{color:#fff!important;font-weight:700}#team .off{opacity:.55}
+@media (max-height:520px){#team{top:58px;font-size:12px;width:146px}}
+#score{right:62px;top:14px;font-size:26px}
+#pause{right:10px;top:8px;width:44px;height:44px;border-radius:3px;background:var(--panel);pointer-events:auto;font-weight:700}
+#toast{left:50%;top:15%;transform:translateX(-50%);text-align:center;font-size:clamp(28px,8vmin,46px);width:90%;text-shadow:0 2px 8px #000;transition:opacity .25s;opacity:0}
+#sub{left:50%;top:calc(15% + 54px);transform:translateX(-50%);width:88%;text-align:center;text-shadow:0 1px 3px #000}
+#bar{left:50%;bottom:27%;transform:translateX(-50%);width:min(240px,56%);text-align:center;font-weight:700;text-shadow:0 1px 3px #000}
+#bar b{display:block;height:9px;background:#0009;margin-top:4px}#bar b i{display:block;height:100%;background:var(--bone);width:0}
+#sc{left:50%;top:39%;width:150px;height:150px;transform:translate(-50%,-50%)}
+#btns{inset:0}#btns button{position:absolute;pointer-events:auto;border-radius:50%;background:var(--panel);border:2px solid #ece6d455;font-weight:700;font-size:14px;line-height:1.05;padding:4px;touch-action:none}
+#act{right:22px;bottom:34px;width:104px;height:104px;font-size:18px!important}
+#act.on{background:var(--rust);border-color:var(--bone)}
+#dash{right:136px;bottom:24px;width:74px;height:74px}#sneak{right:116px;bottom:112px;width:68px;height:68px}#back{right:32px;bottom:152px;width:68px;height:68px}
+#sneak[aria-pressed=true]{background:var(--moss);color:#14201f}#dash.cd{opacity:.45}
+#joy{width:120px;height:120px;border-radius:50%;border:2px solid #ece6d466;left:26px;bottom:34px;opacity:.55}#joy i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#ece6d4aa}
+.pc #joy,.pc:not(.kl) #back{display:none}
+.kl #sneak{width:84px;height:84px;right:122px;bottom:112px;font-size:15px}.kl #back{bottom:156px;right:28px}#sneak.on{background:var(--bone);color:#14201f}
+#spec{left:0;right:0;bottom:30px;text-align:center;pointer-events:auto;display:grid;justify-items:center;gap:8px;font-weight:700;text-shadow:0 1px 3px #000}
+</style>
+<div id="hud" hidden><div id="gl"><b class="big" id="gn">5</b><span id="gt">generators left</span></div><div id="team"></div>
+<div id="score" class="big">0</div><button id="pause" aria-label="Pause">II</button>
+<div id="toast" class="big"></div><div id="sub"></div>
+<div id="bar" hidden><span></span><b><i></i></b></div>
+<svg id="sc" viewBox="-50 -50 100 100" hidden><circle r="40" fill="#0f1a1bb0" stroke="#ece6d466" stroke-width="3"/><path id="z1" fill="none" stroke="#ece6d4" stroke-width="9"/><path id="z2" fill="none" stroke="#8fc7a8" stroke-width="9"/><line id="nd" y1="-14" y2="-46" stroke="#e2482d" stroke-width="3.5"/><text y="5" text-anchor="middle" fill="#ece6d4" font-size="13" font-weight="700">HIT</text></svg>
+<div id="spec" hidden><span></span><button class="alt">Next player</button></div><div id="joy"><i></i></div>
+<div id="btns"><button id="act">Act</button><button id="dash">Dash</button><button id="sneak" aria-pressed="false">Sneak</button><button id="back">Look back</button></div></div>
+
+<style>
+#end,#pm{position:fixed;inset:0;display:grid;place-content:safe center;justify-items:center;gap:12px;padding:20px;background:#0f1a1bdd;text-align:center;overflow:auto;touch-action:pan-y}
+#end h2{font-size:clamp(54px,15vmin,110px)}#end table{border-collapse:collapse;min-width:250px;text-align:left}#end td{padding:5px 4px;border-bottom:1px solid #ece6d433}#end td+td{text-align:right;font-weight:700}
+#end .go{width:260px;font-size:28px}#end .alt{min-height:44px;padding:0 20px;background:#2b3d3e;border-radius:3px;font-weight:700}
+@media (max-height:520px){#end{grid-template-columns:auto 300px;column-gap:40px;row-gap:8px;align-items:center;padding:10px}#end td{padding:3px 4px}#eb{grid-column:2;grid-row:1/5}}
+</style>
+<div id="pm" hidden><h2 class="big" style="font-size:52px" id="pt">Paused</h2><button class="go" id="resume">Resume</button><button class="alt" id="mute">Sound: on</button><button class="alt" id="quit">Leave match</button></div>
+<div id="end" hidden><h2 id="et"></h2><p id="es" style="margin:0;max-width:36ch"></p><table id="eb"></table><button class="go" id="again">Play again</button><button class="alt" id="tomenu">Change killer</button></div>
+
+<script src="three.min.js"></script>
+<script src="sim.js"></script>
+<script src="world.js"></script>
+<script src="client.js"></script>
+</body></html>
