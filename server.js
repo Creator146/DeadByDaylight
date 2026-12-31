@@ -55,3 +55,7 @@ wss.on('connection',ws=>{ws.ok=true;ws.n=0;ws.nt=Date.now();ws.on('pong',()=>ws.
  ws.on('close',()=>{const p=ws.p;if(p&&p.ws===ws)leave(p,false)})});
 setInterval(()=>{for(const ws of wss.clients){if(!ws.ok){ws.terminate();continue}ws.ok=false;ws.ping()}},15000);
 server.listen(process.env.PORT||3000,()=>console.log('Hollow Yard on',server.address().port));
+
+// After a deploy, join a room through the public address once, so the logs show that online play really works from outside.
+if(process.env.RENDER_EXTERNAL_URL)setTimeout(()=>{const W=require('ws'),t0=Date.now(),w=new W(process.env.RENDER_EXTERNAL_URL.replace(/^http/,'ws')+'/ws');let n=0,b=0;
+ w.on('open',()=>w.send('{"t":"make","name":"Check"}'));w.on('message',d=>{const m=JSON.parse(d);b+=d.length;if(m.t==='hi')w.send('{"t":"go"}');if(m.t==='start')console.log('self-check: match started on',m.o.map,'after',Date.now()-t0,'ms');if(m.t==='s'&&++n===60){console.log('self-check: ok, 60 updates,',Math.round(b/1024),'KB');w.send('{"t":"leave"}');w.close()}});w.on('error',e=>console.log('self-check: FAILED',e.message))},20000);
