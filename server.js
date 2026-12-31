@@ -51,7 +51,7 @@ wss.on('connection',ws=>{ws.ok=true;ws.n=0;ws.nt=Date.now();ws.on('pong',()=>ws.
   if(r.st==='lobby'){const host=r.ps[0]===p;if(m.t==='pref'){pref(p,m);lobby(r)}if(host&&m.t==='go')start(r);return}
   const s=r.sim,i=p.slot;if(!s||i<0)return;const e=i===4?s.K:s.S[i];
   if(m.t==='i'){e.in.a=num(m.a);e.in.m=m.m?1:0;e.in.sn=m.n?1:0;e.in.cy=num(m.c);p.seq=num(m.q);p.at=now}
-  if(m.t==='u')s.use(i);if(i===4){if(m.t==='at'){e.in.cy=num(m.c);s.attack()}if(m.t==='pw'){e.in.cy=num(m.c);s.power()}}else{if(m.t==='da')s.dash(i);if(m.t==='it'){e.in.cy=num(m.c);s.useItem(i)}if(m.t==='ck')s.check(i,m.r===2?2:m.r===1?1:0)}});
+  if(m.t==='u')s.use(i);if(i===4){if(m.t==='at'){e.in.cy=num(m.c);s.attack()}if(m.t==='pw'){e.in.cy=num(m.c);s.power(m.n===2?2:m.n===3?3:1)}}else{if(m.t==='da')s.dash(i);if(m.t==='it'){e.in.cy=num(m.c);s.useItem(i)}if(m.t==='ck')s.check(i,m.r===2?2:m.r===1?1:0)}});
  ws.on('close',()=>{const p=ws.p;if(p&&p.ws===ws)leave(p,false)})});
 setInterval(()=>{for(const ws of wss.clients){if(!ws.ok){ws.terminate();continue}ws.ok=false;ws.ping()}},15000);
 server.listen(process.env.PORT||3000,()=>console.log('Hollow Yard on',server.address().port));
